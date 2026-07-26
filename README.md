@@ -50,27 +50,7 @@ Built with **Next.js 16**, **TypeScript**, **MongoDB**, and **Mongoose**, using 
 | Payments | Stripe Checkout + webhooks |
 | Logging | Winston |
 
-## Project structure
 
-```
-travelia/
-├── docs/                    # UI mockups, ERD, generated PDFs
-├── public/                  # Static assets (logo, images)
-├── scripts/                 # PDF documentation generators
-├── src/
-│   ├── app/
-│   │   ├── (public)/        # Landing, destinations, login
-│   │   ├── (traveler)/      # Customer dashboard (/dashboard)
-│   │   ├── (admin)/         # Admin panel (/admin)
-│   │   └── api/             # API routes
-│   ├── components/ui/       # Shared UI primitives
-│   ├── lib/                 # DB, API helpers, security, logger
-│   ├── models/              # Mongoose schemas (14 collections)
-│   ├── validators/          # Zod schemas mirroring models
-│   └── types/               # Shared TypeScript types
-├── .env.example
-└── package.json
-```
 
 ## Getting started
 
@@ -155,15 +135,6 @@ Auth.js v5 with **JWT sessions** (no database sessions). Roles: `TRAVELER` | `AD
 - Passport travel verification (`isVerified`) remains separate from email verification
 - Middleware protects `/dashboard/**` and `/admin/**`
 
-**Dedicated docs:**
-
-- [Authentication & authorization architecture](docs/authentication.md) — flows, JWT claims, file map, env vars
-- [Auth security checklist](docs/auth-security-checklist.md) — implemented controls, limitations, operational checks
-- [Auth + Email teaching PDF](docs/Travelia-Auth-Authorization-Email.pdf) — full guide (concepts, implementation, checklists); regenerate with `python scripts/generate_auth_email_pdf.py`
-- [Rendering strategy](docs/rendering-strategy.md) — when to use SSG, ISR, Dynamic SSR, and client islands
-
-Server helpers: `getCurrentUser()`, `requireAuth()`, `requireAdmin()`, `requireTraveler()`  
-Client hooks: `useCurrentUser()`, `useIsAdmin()`, `useIsTraveler()`
 
 ## Data model
 
@@ -179,7 +150,6 @@ Key business rules:
 - **Pay then confirm** — New bookings start as `pending` / `paymentStatus: pending`. Stripe webhook sets `confirmed` + `paid`. Expired/failed checkout cancels the booking and releases the seat.
 - **Role-based access** — `customer` → `/dashboard/*`, `admin` → `/admin/*`.
 
-See `docs/travelia-erd.png` for the entity-relationship diagram.
 
 ## Payments (Stripe)
 
@@ -190,20 +160,6 @@ Flow: create booking → `POST /api/payments/checkout` → **Embedded Checkout**
 | `POST /api/payments/checkout` | Authenticated traveler; body `{ bookingId }` → `{ clientSecret }` for Embedded Checkout |
 | `POST /api/webhooks/stripe` | Stripe webhook (signature verified; no auth cookie) |
 
-**Local webhook forwarding**
-
-```bash
-stripe listen --forward-to localhost:3000/api/webhooks/stripe
-```
-
-Copy the printed `whsec_…` into `.env.local` as `STRIPE_WEBHOOK_SECRET`.
-
-**Dashboard / production:** add endpoint `https://your-domain/api/webhooks/stripe` and subscribe to at least:
-
-- `checkout.session.completed`
-- `checkout.session.expired`
-- `payment_intent.payment_failed`
-- `charge.refunded`
 
 ## Design system
 
@@ -219,42 +175,6 @@ Mobile-first UI with a teal-and-navy palette:
 | Success | `#19B67E` |
 | Error | `#E4574A` |
 
-Screen mockups live in `docs/` (`travelia-landing.png`, `travelia-login-ui.png`, etc.).
 
-### Generate documentation PDFs
 
-Requires Python 3 with `reportlab` (and `pillow` for the older UI/DB scripts if present):
 
-```bash
-pip install reportlab pillow
-python scripts/generate_auth_email_pdf.py
-```
-
-Output:
-
-- `docs/Travelia-Auth-Authorization-Email.pdf` — authentication, authorization, and email service (teaching guide)
-
-## API conventions
-
-- Responses use a consistent JSON envelope: `{ success, message, data, errors }`
-- Input validated with Zod schemas in `src/validators/`
-- Routes wrapped with `apiHandler` from `src/lib/api/handler.ts`
-- Booking routes must call `assertUserCanBook()` from `src/lib/booking/eligibility.ts`
-
-## Development status
-
-| Area | Status |
-|------|--------|
-| Mongoose models & Zod validators | Done |
-| Auth.js (JWT, credentials, Google) | Done |
-| Register / verify email / forgot & reset password | Done |
-| Role middleware (TRAVELER / ADMIN) | Done |
-| Route shells (public, traveler, admin) | Scaffolded |
-| MongoDB connection (`connectDB`) | Done |
-| Full page UI from mockups | Pending |
-| Booking APIs | Done |
-| Stripe Checkout + webhook payments | Done |
-
-## License
-
-Private academic / team project. All rights reserved.
